@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Libros de Logroño</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+html,body{width:100%;height:100%;background:#1a0a2e;font-family:'Nunito',sans-serif;overflow:hidden;}
+#app{width:100vw;height:100vh;display:flex;flex-direction:column;align-items:center;background:#1a0a2e;}
+#titulo-bar{font-family:'Fredoka One',cursive;font-size:1.15rem;color:#ffd700;letter-spacing:1px;text-align:center;padding:6px 0 3px;flex-shrink:0;}
+#hud{width:100%;display:flex;gap:6px;padding:0 10px 5px;flex-shrink:0;}
+.hi{flex:1;font-size:0.78rem;color:#fff;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:5px 0;text-align:center;}
+.hi span{color:#ffd700;font-weight:800;}
+#gc{position:relative;width:100%;flex:1;background:#1e0e45;overflow:hidden;}
+#cvs{position:absolute;top:0;left:0;pointer-events:none;z-index:5;}
+#flash{position:absolute;inset:0;background:rgba(255,0,0,0);pointer-events:none;z-index:50;}
+#suelo{position:absolute;bottom:0;left:0;right:0;height:70px;background:#2a5c2a;border-top:3px solid #4a8c4a;}
+#camino{position:absolute;bottom:0;left:30px;right:30px;height:28px;background:#8b7355;border-radius:4px 4px 0 0;}
+#nino{position:absolute;width:34px;height:50px;z-index:10;}
+#vig-wrap{position:absolute;z-index:8;}
+#libros-c{position:absolute;z-index:22;pointer-events:none;}
+#barra-wrap{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:160px;z-index:10;text-align:center;}
+#barra-label{font-size:0.62rem;color:#c9a0ff;margin-bottom:3px;}
+#barra-bg{width:100%;height:7px;background:rgba(255,255,255,0.1);border-radius:4px;overflow:hidden;}
+#barra-fill{height:100%;background:#00ff88;border-radius:4px;transition:width 0.1s,background 0.2s;width:0%;}
+#mpanel{display:none;position:absolute;inset:0;background:rgba(0,0,0,0.88);align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:100;}
+#mpanel.vis{display:flex;}
+#msg-t{font-family:'Fredoka One',cursive;font-size:2rem;text-align:center;color:#ffd700;}
+#msg-s{font-size:0.85rem;color:#c9a0ff;text-align:center;max-width:270px;line-height:1.6;}
+#btn-play{font-family:'Fredoka One',cursive;font-size:1.1rem;padding:14px 40px;background:#ffd700;color:#1a0a2e;border:none;border-radius:30px;cursor:pointer;margin-top:6px;}
+#controles{width:100%;flex-shrink:0;padding:10px 12px 20px;display:flex;flex-direction:column;gap:10px;background:#120820;}
+#btn-coger{width:100%;padding:18px 0;font-family:'Fredoka One',cursive;font-size:1.15rem;background:#ffd700;color:#1a0a2e;border:none;border-radius:16px;cursor:pointer;}
+#btn-coger:active{background:#e6c200;}
+#fila-dir{display:flex;gap:12px;}
+.bdir{flex:1;height:72px;font-size:2.2rem;background:rgba(255,255,255,0.07);border:2px solid rgba(255,255,255,0.15);border-radius:16px;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;}
+.bdir:active{background:rgba(255,215,0,0.2);border-color:#ffd700;}
+.estrella{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;opacity:0.6;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="titulo-bar">📚 Libros de Logroño</div>
+  <div id="hud">
+    <div class="hi">❤️ <span id="hud-v">3</span></div>
+    <div class="hi">Nivel <span id="hud-n">1</span></div>
+    <div class="hi">📚 <span id="hud-l">0/0</span></div>
+  </div>
+  <div id="gc">
+    <canvas id="cvs"></canvas>
+    <div id="flash"></div>
+    <div id="suelo"><div id="camino"></div></div>
+    <div id="nino">
+      <svg viewBox="0 0 34 50" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="17" cy="5" rx="9" ry="6" fill="#5c3317"/>
+        <circle cx="17" cy="11" r="9" fill="#ffd5a8" stroke="#c49a6c" stroke-width="0.8"/>
+        <circle cx="13.5" cy="11" r="1.3" fill="#333"/>
+        <circle cx="20.5" cy="11" r="1.3" fill="#333"/>
+        <path d="M14 15 Q17 17 20 15" stroke="#c49a6c" stroke-width="1" fill="none"/>
+        <rect x="9" y="20" width="16" height="17" rx="3" fill="#4a90d9"/>
+        <rect x="9" y="33" width="7" height="13" rx="2" fill="#2c5282"/>
+        <rect x="18" y="33" width="7" height="13" rx="2" fill="#2c5282"/>
+        <ellipse cx="12.5" cy="47" rx="5" ry="3" fill="#8b4513"/>
+        <ellipse cx="21.5" cy="47" rx="5" ry="3" fill="#8b4513"/>
+        <rect x="2" y="21" width="7" height="4" rx="2" fill="#4a90d9"/>
+        <rect x="25" y="21" width="7" height="4" rx="2" fill="#4a90d9"/>
+      </svg>
+    </div>
+    <div id="vig-wrap"></div>
+    <div id="libros-c"></div>
+    <div id="barra-wrap">
+      <div id="barra-label">👁 ¿Te ve?</div>
+      <div id="barra-bg"><div id="barra-fill"></div></div>
+    </div>
+    <div id="mpanel">
+      <div id="msg-t">📚 Libros de Logroño</div>
+      <div id="msg-s">Mueve al niño y roba los libros de la casita cuando el vigilante no te mire.<br><br>¡Usa los botones de abajo!</div>
+      <button id="btn-play">¡JUGAR!</button>
+    </div>
+  </div>
+  <div id="controles">
+    <button id="btn-coger">📖 COGER LIBRO</button>
+    <div id="fila-dir">
+      <button class="bdir" id="btn-izq">◀</button>
+      <button class="bdir" id="btn-der">▶</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let GW=360, GH=400;
+let estado='inicio', nivel=1, vidas=3, librosRec=0, librosTotal=0;
+let ninoX=40, keys={}, vigilantes=[], libros=[];
+let animF, ultimo=null, tiempoVisto=0;
+const TPILLADO=1.8;
+
+const gc       = document.getElementById('gc');
+const ninoEl   = document.getElementById('nino');
+const flashEl  = document.getElementById('flash');
+const canvas   = document.getElementById('cvs');
+const ctx      = canvas.getContext('2d');
+const barraFill= document.getElementById('barra-fill');
+const mpanel   = document.getElementById('mpanel');
+const msgT     = document.getElementById('msg-t');
+const msgS     = document.getElementById('msg-s');
+const btnPlay  = document.getElementById('btn-play');
+
+function resize(){
+  GW=gc.offsetWidth; GH=gc.offsetHeight;
+  canvas.width=GW; canvas.height=GH;
+}
+window.addEventListener('resize', resize);
+resize();
+
+for(let i=0;i<25;i++){
+  const s=document.createElement('div');
+  s.className='estrella';
+  s.style.left=Math.random()*100+'%';
+  s.style.top=Math.random()*55+'%';
+  gc.appendChild(s);
+}
+
+function cfgNivel(n){
+  return [
+    {velV:0.55,nL:2,rango:0.40,doble:false},
+    {velV:0.8, nL:3,rango:0.42,doble:false},
+    {velV:0.7, nL:3,rango:0.41,doble:true},
+    {velV:1.0, nL:4,rango:0.44,doble:true},
+    {velV:1.3, nL:4,rango:0.46,doble:true},
+  ][Math.min(n-1,4)];
+}
+
+function vigSVG(){
+  return `<svg viewBox="0 0 38 50" width="38" height="50" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="19" cy="6" rx="10" ry="6" fill="#c0392b"/>
+    <circle cx="19" cy="13" r="10" fill="#f39c12" stroke="#e67e22" stroke-width="0.8"/>
+    <circle cx="15" cy="13" r="1.5" fill="#2c3e50"/>
+    <circle cx="23" cy="13" r="1.5" fill="#2c3e50"/>
+    <path d="M15 17 Q19 20 23 17" stroke="#e67e22" stroke-width="1" fill="none"/>
+    <rect x="11" y="23" width="16" height="17" rx="3" fill="#c0392b"/>
+    <rect x="2"  y="24" width="9" height="4" rx="2" fill="#c0392b"/>
+    <rect x="27" y="24" width="9" height="4" rx="2" fill="#c0392b"/>
+    <rect x="11" y="37" width="7" height="11" rx="2" fill="#2c3e50"/>
+    <rect x="20" y="37" width="7" height="11" rx="2" fill="#2c3e50"/>
+    <ellipse cx="14.5" cy="49" rx="5" ry="2.5" fill="#1a252f"/>
+    <ellipse cx="23.5" cy="49" rx="5" ry="2.5" fill="#1a252f"/>
+    <text x="19" y="33" text-anchor="middle" font-size="10" fill="#ffd700">👁</text>
+  </svg>`;
+}
+
+function sueloY(){ return GH-70; }
+
+// La casita es ~mitad del personaje (personaje=50px alto → casita=28px alto)
+// montada sobre un palo que llega al suelo
+// Tamaño casita proporcional: ancho=34px (=ancho personaje), alto=28px
+function casaDims(){
+  const PERSONA_H = 50;
+  const casaW = Math.round(PERSONA_H * 0.7);   // ~35px ancho
+  const casaH = Math.round(PERSONA_H * 0.55);  // ~28px alto
+  const paloW = 6;
+  const SY    = sueloY();
+  // palo desde suelo hasta la casita
+  // Los muñecos miden 50px, su cabeza está a ~50px del suelo (top del personaje)
+  // Queremos que la BASE de la casita quede a la altura de la cabeza → SY - 50
+  // y el tejado (casaH más arriba) quede aproximadamente a esa cota
+  const cabezaY = SY - 50;                       // Y de la cabeza del personaje
+  const casaBottomY = cabezaY + 4;               // base casita ≈ altura cabeza
+  const paloH = SY - casaBottomY;               // palo desde base casita hasta suelo
+  const casaTopY    = casaBottomY - casaH;
+
+  // posición X: lado derecho, a ~70% del ancho
+  const cx = Math.round(GW * 0.70);
+  const casaX = cx - Math.round(casaW/2);
+  const paloX = cx - Math.round(paloW/2);
+
+  return { casaW, casaH, casaX, casaTopY, casaBottomY, paloX, paloW, paloH, cx, SY };
+}
+
+function dibujarCasa(){
+  const old=document.getElementById('casa-el');
+  if(old) old.remove();
+
+  const { casaW, casaH, casaX, casaTopY, casaBottomY, paloX, paloW, paloH, cx, SY } = casaDims();
+
+  // Total SVG: casaH + paloH, ancho = casaW
+  const svgW = casaW;
+  const svgH = casaH + paloH;
+
+  // Proporciones internas (viewBox = svgW x svgH)
+  // tejado = 38% de casaH, cuerpo naranja = 32%, base marrón = 30%
+  const tH = Math.round(casaH * 0.38);
+  const cH = Math.round(casaH * 0.32);
+  const bH = casaH - tH - cH;
+
+  const div=document.createElement('div');
+  div.id='casa-el';
+  // Posición: top = casaTopY, left = casaX
+  div.style.cssText=`position:absolute;left:${casaX}px;top:${casaTopY}px;width:${svgW}px;height:${svgH}px;z-index:6;`;
+
+  div.innerHTML=`<svg viewBox="0 0 ${svgW} ${svgH}" width="${svgW}" height="${svgH}" xmlns="http://www.w3.org/2000/svg">
+
+    <!-- PALO negro, desde base de la casita hasta el suelo -->
+    <rect x="${(svgW-paloW)/2}" y="${casaH}" width="${paloW}" height="${paloH}" fill="#111" rx="2"/>
+
+    <!-- TEJADO rojo triangular -->
+    <polygon points="${svgW/2},1 ${svgW-1},${tH} 1,${tH}" fill="#E8372A"/>
+
+    <!-- CUERPO naranja -->
+    <rect x="0" y="${tH}" width="${svgW}" height="${cH}" fill="#F5A623"/>
+
+    <!-- Ventana izq (pequeñita) -->
+    <rect x="3" y="${tH+3}" width="${Math.round(svgW*0.22)}" height="${Math.round(cH*0.65)}" rx="1" fill="#fff" stroke="#ccc" stroke-width="0.8"/>
+    <line x1="${3+Math.round(svgW*0.11)}" y1="${tH+3}" x2="${3+Math.round(svgW*0.11)}" y2="${tH+3+Math.round(cH*0.65)}" stroke="#ccc" stroke-width="0.8"/>
+
+    <!-- Ventana der (pequeñita) -->
+    <rect x="${svgW-3-Math.round(svgW*0.22)}" y="${tH+3}" width="${Math.round(svgW*0.22)}" height="${Math.round(cH*0.65)}" rx="1" fill="#fff" stroke="#ccc" stroke-width="0.8"/>
+    <line x1="${svgW-3-Math.round(svgW*0.11)}" y1="${tH+3}" x2="${svgW-3-Math.round(svgW*0.11)}" y2="${tH+3+Math.round(cH*0.65)}" stroke="#ccc" stroke-width="0.8"/>
+
+    <!-- BASE marrón -->
+    <rect x="0" y="${tH+cH}" width="${svgW}" height="${bH}" fill="#8B5E3C"/>
+
+    <!-- Puerta pequeña centrada en base -->
+    <rect x="${Math.round(svgW/2)-4}" y="${tH+cH+1}" width="8" height="${bH-1}" rx="1" fill="#5C3317"/>
+    <!-- pomo -->
+    <circle cx="${Math.round(svgW/2)+2}" cy="${tH+cH+Math.round(bH*0.6)}" r="1.2" fill="#FFD700"/>
+
+  </svg>`;
+
+  gc.appendChild(div);
+}
+
+// Libros: encima de la franja marrón, a los lados de la puerta
+function posLibros(){
+  const { casaW, casaH, casaX, casaTopY } = casaDims();
+  const tH = Math.round(casaH * 0.38);
+  const cH = Math.round(casaH * 0.32);
+  const bH = casaH - tH - cH;
+
+  // Y de la base marrón en pantalla
+  const baseTopPx  = casaTopY + tH + cH;
+  const libH = bH - 2;
+  const libW = 7;
+  const libY = baseTopPx + 1;
+
+  // Puerta ocupa cx ± 4px → casaX + casaW/2 ± 4
+  const cx = casaX + Math.round(casaW/2);
+  return [
+    { x: cx - 4 - libW*2 - 2, y: libY },
+    { x: cx - 4 - libW - 1,   y: libY },
+    { x: cx + 5,               y: libY },
+    { x: cx + 5 + libW + 1,   y: libY },
+  ];
+}
+
+function iniciarNivel(){
+  const c=cfgNivel(nivel);
+  libros=[]; vigilantes=[]; tiempoVisto=0; librosRec=0; ninoX=40;
+  document.getElementById('hud-n').textContent=nivel;
+  document.getElementById('hud-v').textContent=vidas;
+  librosTotal=c.nL;
+  document.getElementById('hud-l').textContent='0/'+librosTotal;
+  document.getElementById('libros-c').innerHTML='';
+  document.getElementById('vig-wrap').innerHTML='';
+  resize();
+  dibujarCasa();
+
+  const cols=['#e74c3c','#3498db','#2ecc71','#e67e22'];
+  const { casaH } = casaDims();
+  const bH = casaH - Math.round(casaH*0.38) - Math.round(casaH*0.32);
+  const libH = Math.max(bH - 2, 6);
+  const libW = 7;
+  const pL=posLibros();
+
+  for(let i=0;i<c.nL;i++){
+    const p=pL[i%pL.length];
+    const el=document.createElement('div');
+    el.style.cssText=`position:absolute;left:${Math.round(p.x)}px;top:${Math.round(p.y)}px;width:${libW}px;height:${libH}px;z-index:22;pointer-events:none;`;
+    el.innerHTML=`<svg viewBox="0 0 ${libW} ${libH}" width="${libW}" height="${libH}" xmlns="http://www.w3.org/2000/svg">
+      <rect width="${libW}" height="${libH}" rx="1" fill="${cols[i]}"/>
+      <rect x="0" y="0" width="2" height="${libH}" fill="rgba(0,0,0,0.2)" rx="1"/>
+      <rect x="2.5" y="2" width="${libW-3}" height="1" fill="rgba(255,255,255,0.6)" rx="0.5"/>
+      <rect x="2.5" y="5" width="${libW-4}" height="1" fill="rgba(255,255,255,0.4)" rx="0.5"/>
+    </svg>`;
+    document.getElementById('libros-c').appendChild(el);
+    libros.push({el, x:p.x, y:p.y, recogido:false});
+  }
+
+  const SY=sueloY();
+  const posV=[{x:GW*0.34,y:SY-32},{x:GW*0.18,y:SY-32}];
+  const nV=c.doble?2:1;
+  for(let i=0;i<nV;i++){
+    const vx=posV[i].x, vy=posV[i].y;
+    const el=document.createElement('div');
+    el.style.cssText=`position:absolute;left:${vx}px;top:${vy-12}px;width:38px;height:50px;`;
+    el.innerHTML=vigSVG();
+    document.getElementById('vig-wrap').appendChild(el);
+    vigilantes.push({el,x:vx,y:vy,angulo:0,velGiro:c.velV*(i%2===0?1:-1),rango:GW*c.rango});
+  }
+
+  estado='jugando'; ultimo=null;
+  cancelAnimationFrame(animF);
+  animF=requestAnimationFrame(loop);
+}
+
+function loop(ts){
+  if(estado!=='jugando') return;
+  if(!ultimo) ultimo=ts;
+  const dt=Math.min((ts-ultimo)/1000,0.05);
+  ultimo=ts;
+
+  const vel=GW*0.32;
+  if(keys.izq) ninoX=Math.max(10,ninoX-vel*dt);
+  if(keys.der) ninoX=Math.min(GW-60,ninoX+vel*dt);
+  ninoEl.style.left=ninoX+'px';
+  ninoEl.style.top=(sueloY()-50)+'px';
+
+  ctx.clearRect(0,0,GW,GH);
+  let visto=false;
+  const SY=sueloY();
+
+  for(const v of vigilantes){
+    v.angulo+=v.velGiro*dt*60;
+    if(Math.abs(v.angulo)>82) v.velGiro*=-1;
+    const rad=v.angulo*Math.PI/180;
+    const cx=v.x+19, cy=v.y-6;
+    const cDeg=52;
+    ctx.beginPath(); ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,v.rango,rad-(cDeg*Math.PI/180),rad+(cDeg*Math.PI/180));
+    ctx.closePath();
+    const g=ctx.createRadialGradient(cx,cy,0,cx,cy,v.rango);
+    g.addColorStop(0,'rgba(255,200,0,0.5)');
+    g.addColorStop(1,'rgba(255,80,0,0)');
+    ctx.fillStyle=g; ctx.fill();
+
+    const nx=ninoX+17, ny=SY-25;
+    const dx=nx-cx, dy=ny-cy;
+    const dist=Math.sqrt(dx*dx+dy*dy);
+    let diff=Math.atan2(dy,dx)-rad;
+    while(diff>Math.PI)  diff-=2*Math.PI;
+    while(diff<-Math.PI) diff+=2*Math.PI;
+    if(dist<v.rango && Math.abs(diff)<cDeg*Math.PI/180) visto=true;
+    v.el.style.left=v.x+'px';
+    v.el.style.top=(v.y-12)+'px';
+  }
+
+  if(visto){
+    tiempoVisto+=dt;
+    const p=Math.min(tiempoVisto/TPILLADO,1)*100;
+    barraFill.style.width=p+'%';
+    barraFill.style.background=p>60?'#ff4444':'#ffaa00';
+    flashEl.style.background=`rgba(255,0,0,${Math.min(p/100*0.28,0.28)})`;
+    if(tiempoVisto>=TPILLADO){pillado();return;}
+  } else {
+    tiempoVisto=Math.max(0,tiempoVisto-dt*1.5);
+    const p=Math.min(tiempoVisto/TPILLADO,1)*100;
+    barraFill.style.width=p+'%';
+    barraFill.style.background='#00ff88';
+    flashEl.style.background='rgba(255,0,0,0)';
+  }
+  animF=requestAnimationFrame(loop);
+  ultimo=ts;
+}
+
+function intentarCoger(){
+  if(estado!=='jugando') return;
+  const {cx} = casaDims();
+  let ok=false;
+  for(const l of libros){
+    if(l.recogido) continue;
+    if(Math.abs(ninoX+17-(l.x+4))<55){
+      l.recogido=true; l.el.style.display='none';
+      librosRec++;
+      document.getElementById('hud-l').textContent=librosRec+'/'+librosTotal;
+      particula(l.x,l.y,'📚+1'); ok=true;
+      if(librosRec>=librosTotal) setTimeout(ganar,300);
+      break;
+    }
+  }
+  if(!ok) particula(ninoX,sueloY()-40,'❌');
+}
+
+function particula(x,y,txt){
+  const p=document.createElement('div');
+  p.style.cssText=`position:absolute;left:${x}px;top:${y-20}px;color:#ffd700;font-weight:800;font-size:1rem;pointer-events:none;z-index:99;transition:all 0.9s;font-family:'Fredoka One',cursive;white-space:nowrap;`;
+  p.textContent=txt; gc.appendChild(p);
+  requestAnimationFrame(()=>{p.style.top=(y-60)+'px';p.style.opacity='0';});
+  setTimeout(()=>p.remove(),950);
+}
+
+function pillado(){
+  estado='pillado'; cancelAnimationFrame(animF);
+  flashEl.style.background='rgba(255,0,0,0.5)';
+  vidas--; document.getElementById('hud-v').textContent=vidas;
+  setTimeout(()=>{
+    flashEl.style.background='rgba(255,0,0,0)';
+    if(vidas<=0) mostrarMsg('💀 Game Over','Sin vidas. ¡Inténtalo de nuevo!','¡Reiniciar!',()=>{nivel=1;vidas=3;reiniciar();});
+    else         mostrarMsg('😱 ¡Te pillaron!','Vidas: '+vidas+'. ¡Sigue!','¡Otra vez!',()=>reiniciar());
+  },600);
+}
+
+function ganar(){
+  estado='ganado'; cancelAnimationFrame(animF);
+  if(nivel<5) mostrarMsg('🎉 ¡Nivel '+nivel+'!','¡Todos los libros robados!','Nivel '+(nivel+1)+' →',()=>{nivel++;reiniciar();});
+  else        mostrarMsg('🏆 ¡GANASTE!','¡Eres el mejor ladrón de libros de Logroño!','¡Empezar de nuevo!',()=>{nivel=1;vidas=3;reiniciar();});
+}
+
+function reiniciar(){
+  const casa=document.getElementById('casa-el');
+  if(casa) casa.remove();
+  ctx.clearRect(0,0,GW,GH);
+  barraFill.style.width='0%';
+  flashEl.style.background='rgba(255,0,0,0)';
+  keys={};
+  iniciarNivel();
+}
+
+function mostrarMsg(t,s,b,cb){
+  msgT.textContent=t; msgS.textContent=s;
+  btnPlay.textContent=b;
+  btnPlay.onclick=()=>{mpanel.classList.remove('vis');cb();};
+  mpanel.classList.add('vis');
+}
+
+btnPlay.onclick=()=>{mpanel.classList.remove('vis');iniciarNivel();};
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'||e.key==='a')  keys.izq=true;
+  if(e.key==='ArrowRight'||e.key==='d') keys.der=true;
+  if(e.key===' '||e.key==='Enter'){intentarCoger();e.preventDefault();}
+  if(['ArrowLeft','ArrowRight'].includes(e.key)) e.preventDefault();
+});
+document.addEventListener('keyup',e=>{
+  if(e.key==='ArrowLeft'||e.key==='a')  keys.izq=false;
+  if(e.key==='ArrowRight'||e.key==='d') keys.der=false;
+});
+
+function hold(el,k){
+  el.addEventListener('touchstart',e=>{keys[k]=true; e.preventDefault();},{passive:false});
+  el.addEventListener('touchend',  e=>{keys[k]=false;e.preventDefault();},{passive:false});
+  el.addEventListener('touchcancel',()=>{keys[k]=false;});
+  el.addEventListener('mousedown', ()=>keys[k]=true);
+  el.addEventListener('mouseup',   ()=>keys[k]=false);
+  el.addEventListener('mouseleave',()=>keys[k]=false);
+}
+hold(document.getElementById('btn-izq'),'izq');
+hold(document.getElementById('btn-der'),'der');
+
+const btnC=document.getElementById('btn-coger');
+btnC.addEventListener('touchstart',e=>{intentarCoger();e.preventDefault();},{passive:false});
+btnC.addEventListener('mousedown',()=>intentarCoger());
+
+mpanel.classList.add('vis');
+</script>
+</body>
+</html>
